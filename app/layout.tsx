@@ -1,19 +1,9 @@
-import type { Metadata } from 'next';
-import { Cinzel, Playfair_Display } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/playfair-display/latin-400.css';
+import '@fontsource/playfair-display/latin-400-italic.css';
 import './globals.css';
-
-const cinzel = Cinzel({
-  subsets: ['latin'],
-  variable: '--font-cinzel',
-  weight: ['400', '700', '900'],
-});
-
-const playfair = Playfair_Display({
-  subsets: ['latin', 'cyrillic'],
-  variable: '--font-playfair',
-  weight: ['400', '700'],
-  style: ['normal', 'italic'],
-});
 
 export const metadata: Metadata = {
   title: 'AUREUS GENESIS — Warrior NFTs on Polygon',
@@ -23,7 +13,7 @@ export const metadata: Metadata = {
     title: 'AUREUS GENESIS',
     description: '100 Warriors. One Chain. Eternal Legacy. Mint now on Polygon.',
     type: 'website',
-    url: 'https://aureus-qrtp4s-projects.vercel.app',
+    url: 'https://aureus-omega.vercel.app',
     siteName: 'AUREUS GENESIS',
   },
   twitter: {
@@ -31,8 +21,10 @@ export const metadata: Metadata = {
     title: 'AUREUS GENESIS — 100 NFTs on Polygon',
     description: '100 Warriors. One Chain. Eternal Legacy.',
   },
-  themeColor: '#000000',
+
 };
+
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function RootLayout({
   children,
@@ -42,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${cinzel.variable} ${playfair.variable} font-cinzel antialiased`}
+        className="font-cinzel antialiased"
       >
         {children}
       </body>

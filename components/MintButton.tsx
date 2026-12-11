@@ -23,7 +23,7 @@ export default function MintButton() {
   const [loading, setLoading] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [mintPrice, setMintPrice] = useState<bigint | null>(null);
-  const [saleActive, setSaleActive] = useState(false);
+  const [saleActive, setSaleActive] = useState<boolean | null>(null);
   const [maxPerTx, setMaxPerTx] = useState(10);
   const [totalSupply, setTotalSupply] = useState<number | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
@@ -42,6 +42,10 @@ export default function MintButton() {
 
   const loadContractData = useCallback(async () => {
     try {
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      if ((await provider.getNetwork()).chainId !== BigInt(POLYGON_CHAIN_ID)) {
+        throw new Error('Switch your wallet to Polygon Mainnet');
+      }
       const contract = await getContract();
       const [price, active, maxTx, supply] = await Promise.all([
         contract.mintPrice(),
@@ -52,14 +56,27 @@ export default function MintButton() {
       setMintPrice(price);
       setSaleActive(active);
       setMaxPerTx(Number(maxTx));
+      setQuantity((previous) => Math.max(1, Math.min(previous, Number(maxTx))));
       setTotalSupply(Number(supply));
-    } catch (e) {
-      // silent — wallet might not be connected yet
+    } catch {
+      setMintPrice(null);
+      setSaleActive(null);
+      setTotalSupply(null);
     }
   }, [getContract]);
 
   useEffect(() => {
-    loadContractData();
+    const wallet = window.ethereum;
+    if (!wallet) return;
+    const updateAccount = (accounts: string[]) => setAccount(accounts[0] ?? null);
+    void wallet.request({ method: 'eth_accounts' }).then(updateAccount).catch(() => {});
+    void loadContractData();
+    wallet.on?.('accountsChanged', updateAccount);
+    wallet.on?.('chainChanged', loadContractData);
+    return () => {
+      wallet.removeListener?.('accountsChanged', updateAccount);
+      wallet.removeListener?.('chainChanged', loadContractData);
+    };
   }, [loadContractData]);
 
   const switchToPolygon = async () => {
@@ -67,18 +84,17 @@ export default function MintButton() {
       method: 'wallet_switchEthereumChain',
       params: [{ chainId: POLYGON_CHAIN_ID }],
     }).catch(async (err: any) => {
-      if (err.code === 4902) {
-        await window.ethereum.request({
+      if (err.code !== 4902) throw err;
+      await window.ethereum.request({
           method: 'wallet_addEthereumChain',
           params: [{
             chainId: POLYGON_CHAIN_ID,
             chainName: 'Polygon Mainnet',
-            nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+            nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
             rpcUrls: ['https://polygon-rpc.com'],
             blockExplorerUrls: ['https://polygonscan.com'],
           }],
         });
-      }
     });
   };
 
@@ -102,7 +118,7 @@ export default function MintButton() {
   };
 
   const mint = async () => {
-    if (!account || mintPrice === null) return;
+    if (!account || !saleActive || mintPrice === null || loading) return;
     setLoading(true);
     setError(null);
     setStatus('confirming');
@@ -110,7 +126,14 @@ export default function MintButton() {
     try {
       await switchToPolygon();
       const contract = await getContract(true);
-      const totalCost = mintPrice * BigInt(quantity);
+      const [currentPrice, active, limit] = await Promise.all([
+        contract.mintPrice(), contract.saleActive(), contract.maxPerTx(),
+      ]);
+      if (!active || currentPrice !== mintPrice || BigInt(quantity) > limit) {
+        await loadContractData();
+        throw new Error('Mint terms changed. Review the updated sale details and try again.');
+      }
+      const totalCost = currentPrice * BigInt(quantity);
       const tx = await contract.mint(quantity, { value: totalCost });
       setTxHash(tx.hash);
       await tx.wait();
@@ -136,12 +159,12 @@ export default function MintButton() {
   return (
     <div className="w-full max-w-sm mx-auto">
       {/* Sale status */}
-      <div className="flex items-center justify-center gap-2 mb-6">
+      <div role="status" className="flex items-center justify-center gap-2 mb-6">
         <div className={`w-2 h-2 rounded-full ${
           saleActive ? 'bg-green-400 animate-pulse' : 'bg-gray-600'
         }`} />
         <span className="font-cinzel text-xs tracking-widest text-gray-400">
-          {saleActive ? 'SALE ACTIVE' : 'SALE INACTIVE'}
+          {saleActive === null ? 'SALE STATUS UNAVAILABLE' : saleActive ? 'SALE ACTIVE' : 'SALE INACTIVE'}
         </span>
         {totalSupply !== null && (
           <span className="font-cinzel text-xs text-gold/40 ml-2">
@@ -173,7 +196,7 @@ export default function MintButton() {
           {pricePerNft && (
             <div className="flex items-center justify-between px-1">
               <span className="font-cinzel text-xs text-gray-600 tracking-widest">PRICE / NFT</span>
-              <span className="font-cinzel text-sm text-white">{pricePerNft} MATIC</span>
+              <span className="font-cinzel text-sm text-white">{pricePerNft} POL</span>
             </div>
           )}
 
@@ -206,7 +229,7 @@ export default function MintButton() {
           {totalCostEth && (
             <div className="flex items-center justify-between px-1 py-3 border-t border-b border-gold/10">
               <span className="font-cinzel text-xs text-gray-400 tracking-widest">TOTAL</span>
-              <span className="font-cinzel text-lg text-gold">{totalCostEth} MATIC</span>
+              <span className="font-cinzel text-lg text-gold">{totalCostEth} POL</span>
             </div>
           )}
 
@@ -227,7 +250,7 @@ export default function MintButton() {
             ) : saleActive ? (
               `MINT ${quantity} NFT${quantity > 1 ? 'S' : ''}`
             ) : (
-              'SALE NOT ACTIVE'
+              saleActive === null ? 'SALE STATUS UNAVAILABLE' : 'SALE NOT ACTIVE'
             )}
           </button>
         </div>

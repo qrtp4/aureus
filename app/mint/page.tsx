@@ -1,8 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import PalaceNav from '@/components/PalaceNav';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const MintButton = dynamic(() => import('@/components/MintButton'), { ssr: false });
 
@@ -38,7 +38,7 @@ const FAQS = [
   },
   {
     q: 'How many can I mint?',
-    a: 'Up to 10 per transaction, max 100 per wallet. Be early — supply is strictly limited.',
+    a: 'The smart contract defines the limits. Connect your wallet to see the current limit per transaction.',
   },
   {
     q: 'What wallet do I need?',
@@ -50,47 +50,17 @@ const FAQS = [
   },
   {
     q: 'Where can I verify the contract?',
-    a: 'The contract is deployed and verifiable on PolygonScan. Link is at the bottom of this page.',
+    a: 'Use the PolygonScan link on this page to inspect the contract.',
   },
 ];
 
 export default function MintPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   return (
     <main className="min-h-screen bg-black text-white">
-      {/* Sticky nav */}
-      <nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          scrolled ? 'bg-black/90 backdrop-blur-md border-b border-gold/20' : 'bg-transparent'
-        }`}
-      >
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="font-cinzel text-gold text-lg tracking-widest hover:text-gold/80 transition-colors">
-            AUREUS
-          </Link>
-          <div className="flex items-center gap-6">
-            <Link href="/" className="text-gray-400 hover:text-white text-sm font-cinzel tracking-wider transition-colors">
-              HOME
-            </Link>
-            <a
-              href={`https://polygonscan.com/address/${CONTRACT_ADDRESS}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-400 hover:text-gold text-sm font-cinzel tracking-wider transition-colors"
-            >
-              CONTRACT
-            </a>
-          </div>
-        </div>
-      </nav>
+      <PalaceNav current="/mint" />
 
       {/* Hero */}
       <section className="relative min-h-screen flex items-center justify-center px-4 pt-20">
@@ -107,21 +77,17 @@ export default function MintPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black" />
         </div>
         <div className="relative z-10 max-w-2xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 border border-gold/30 rounded-full px-4 py-1.5 mb-8 bg-black/40">
-            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-            <span className="text-xs font-cinzel tracking-widest text-gold/80">LIVE — MINT NOW</span>
-          </div>
           <h1 className="font-cinzel text-5xl md:text-7xl font-bold text-white mb-3 leading-tight drop-shadow-[0_0_30px_rgba(0,0,0,0.8)]">
             AUREUS
           </h1>
           <h2 className="font-cinzel text-2xl md:text-3xl text-gold tracking-[0.3em] mb-12">
             GENESIS
           </h2>
-          <div className="glass-card rounded-2xl p-8 md:p-10 border border-gold/20 bg-black/40">
+          <div id="mint-form" className="scroll-mt-6 glass-card rounded-2xl p-8 md:p-10 border border-gold/20 bg-black/40">
             <MintButton />
           </div>
           <div className="mt-8">
-            <p className="text-xs text-gray-600 font-cinzel tracking-widest mb-2">VERIFIED CONTRACT</p>
+            <p className="text-xs text-gray-600 font-cinzel tracking-widest mb-2">POLYGON CONTRACT</p>
             <a
               href={`https://polygonscan.com/address/${CONTRACT_ADDRESS}`}
               target="_blank"
@@ -173,7 +139,7 @@ export default function MintPage() {
       </section>
 
       {/* FAQ */}
-      <section className="py-24 px-4">
+      <section id="faq" className="py-24 px-4">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-gold font-cinzel text-xs tracking-[0.4em] mb-3">KNOWLEDGE</p>
@@ -215,8 +181,7 @@ export default function MintPage() {
           <div className="w-16 h-px bg-gold/40 mx-auto mb-12" />
           <h2 className="font-cinzel text-2xl md:text-3xl text-white mb-10">Claim Your Place</h2>
           <a
-            href="#"
-            onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            href="#mint-form"
             className="inline-block border border-gold text-gold font-cinzel text-sm tracking-widest px-10 py-4 hover:bg-gold hover:text-black transition-all duration-300"
           >
             MINT NOW ↑
